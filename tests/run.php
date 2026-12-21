@@ -78,6 +78,16 @@ check($published['errors'] === 0 && $published['warnings'] === 0, 'documented pu
 $bad_published = report_for("SKU,Published\na,yes\nb,3\n");
 check(has_finding($bad_published, 'invalid_published', 2) && has_finding($bad_published, 'invalid_published', 3), 'undocumented publication statuses still fail');
 
+// WooCommerce 11.2+ can match an update by a mapped Global Unique ID when
+// both ID and SKU are blank. The comma-bearing exported header must be quoted.
+$global = report_for("\"GTIN, UPC, EAN, or ISBN\",Name\n0123456789012,Headphones\n");
+check($global['errors'] === 0 && $global['warnings'] === 0 && $global['columns'] === 2, 'Global Unique ID alone is a recognized identifier');
+check(strpos(json_encode($global), '0123456789012') === false, 'Global Unique ID is omitted from findings');
+$global_duplicates = report_for("SKU,\"GTIN, UPC, EAN, or ISBN\"\na,0123456789012\nb,0123456789012\n");
+check(has_finding($global_duplicates, 'duplicate_global_id', 3), 'duplicate Global Unique ID is reported');
+$blank_global = report_for("\"GTIN, UPC, EAN, or ISBN\",Name\n,Headphones\n");
+check(has_finding($blank_global, 'missing_identifier', 2), 'blank Global Unique ID still lacks a stable identifier');
+
 rejects("SKU,Name\nPRIVATE-SKU,\"unclosed", 'unclosed quote');
 rejects("SKU,Name\nPRIVATE-SKU,ba\"d", 'quote inside plain field');
 rejects("SKU,Name\nPRIVATE-SKU,na\0me", 'NUL byte');

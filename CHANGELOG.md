@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 — 2026-12-21
+
+- Recognize the exported `GTIN, UPC, EAN, or ISBN` header as a Global Unique ID, so valid update CSVs with blank SKU/ID no longer receive a missing-identifier warning.
+- Report exact duplicate Global Unique IDs in the CSV without exposing their values.
+- Check a mapped Global Unique ID update against the real WooCommerce 11.2.2 importer in disposable CI.
+
 ## 0.1.2 — 2026-11-02
 
 - Accept WooCommerce's documented `Published` values `2`, `true` and `false`, including mixed-case boolean words, without false error findings.

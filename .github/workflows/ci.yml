@@ -55,12 +55,14 @@ jobs:
           php "$RUNNER_TEMP/wp-cli.phar" core download --version=7.1.4 --path="$RUNNER_TEMP/wp"
           php "$RUNNER_TEMP/wp-cli.phar" core config --path="$RUNNER_TEMP/wp" \
             --dbname=wp_ci --dbuser=root --dbpass=ci-only --dbhost=127.0.0.1
+          php "$RUNNER_TEMP/wp-cli.phar" config set WP_ENVIRONMENT_TYPE local \
+            --path="$RUNNER_TEMP/wp" --type=constant
           php "$RUNNER_TEMP/wp-cli.phar" core install --path="$RUNNER_TEMP/wp" \
             --url=http://localhost --title='CSV parity test' --admin_user=ci \
             --admin_password=ci-only --admin_email=ci@example.invalid --skip-email
           php "$RUNNER_TEMP/wp-cli.phar" plugin install woocommerce --version=11.2.2 \
             --activate --path="$RUNNER_TEMP/wp"
-      - name: Compare Published values with the real importer
+      - name: Compare Published and Global Unique ID with the real importer
         run: |
           php "$RUNNER_TEMP/wp-cli.phar" eval-file \
             "$GITHUB_WORKSPACE/tests/woocommerce-importer.php" --path="$RUNNER_TEMP/wp"

@@ -7,7 +7,7 @@
 namespace Nakaryu\CsvPreflight;
 
 final class Analyzer {
-    const VERSION = '0.1.2';
+    const VERSION = '0.1.3';
     const MAX_BYTES = 5242880;
     const MAX_ROWS = 10000;
     const MAX_COLUMNS = 256;
@@ -26,19 +26,20 @@ final class Analyzer {
         $header = array_shift($records);
         $this->report['columns'] = count($header);
         $map = array();
-        $supported = array('id', 'type', 'sku', 'name', 'parent', 'regular price', 'sale price', 'stock', 'published');
+        $global_id_header = 'gtin, upc, ean, or isbn';
+        $supported = array('id', 'type', 'sku', 'name', 'parent', 'regular price', 'sale price', 'stock', 'published', $global_id_header);
         foreach ($header as $index => $label) {
             $key = strtolower(trim($label));
             if ($key === '') { $this->issue('error', 'blank_header', 0, 'Column ' . ($index + 1) . ' has no header.'); }
             elseif (isset($map[$key])) { $this->issue('error', 'duplicate_header', 0, 'Column ' . ($index + 1) . ' repeats another header.'); }
             else { $map[$key] = $index; }
         }
-        if (!isset($map['sku']) && !isset($map['id']) && !isset($map['name'])) {
-            $this->issue('error', 'identity_header_missing', 0, 'At least one English header SKU, ID, or Name is needed. Custom mappings are not inferred.');
+        if (!isset($map['sku']) && !isset($map['id']) && !isset($map['name']) && !isset($map[$global_id_header])) {
+            $this->issue('error', 'identity_header_missing', 0, 'At least one English header SKU, ID, Name, or "GTIN, UPC, EAN, or ISBN" is needed. Custom mappings are not inferred.');
         }
         $ignored = count(array_diff(array_keys($map), $supported));
         if ($ignored) { $this->issue('warning', 'unchecked_columns', 0, $ignored . ' columns are outside this checker\'s supported subset.'); }
-        $rows = array(); $skus = array(); $ids = array();
+        $rows = array(); $skus = array(); $ids = array(); $global_ids = array();
         foreach ($records as $index => $record) {
             $number = $index + 2;
             if (count($record) === 1 && $record[0] === '') { continue; }
@@ -46,7 +47,7 @@ final class Analyzer {
             if (count($record) !== count($header)) { $this->issue('error', 'column_count', $number, 'Record width differs from header width.'); continue; }
             $row = array('row' => $number);
             foreach ($supported as $key) { $row[$key] = isset($map[$key]) ? trim($record[$map[$key]]) : ''; }
-            $id = $row['id']; $sku = $row['sku'];
+            $id = $row['id']; $sku = $row['sku']; $global_id = $row[$global_id_header];
             if ($id !== '' && !preg_match('/\A[1-9][0-9]{0,17}\z/', $id)) { $this->issue('error', 'invalid_id', $number, 'ID must be a positive integer of at most 18 digits.'); }
             elseif ($id !== '') {
                 if (isset($ids['id:' . $id])) { $this->issue('error', 'duplicate_id', $number, 'ID repeats record ' . $ids['id:' . $id]['row'] . '.'); $ids['id:' . $id]['ambiguous'] = true; }
@@ -55,7 +56,14 @@ final class Analyzer {
             if ($sku !== '') {
                 if (isset($skus['sku:' . $sku])) { $this->issue('error', 'duplicate_sku', $number, 'SKU repeats record ' . $skus['sku:' . $sku]['row'] . ' (exact match).'); $skus['sku:' . $sku]['ambiguous'] = true; }
                 else { $skus['sku:' . $sku] = array('row' => $number, 'type' => '', 'ambiguous' => false); }
-            } elseif ($id === '') { $this->issue('warning', 'missing_identifier', $number, 'No SKU or ID supplied; repeat imports may lack a stable identifier.'); }
+            }
+            // WooCommerce 11.2+ may match an update by Global Unique ID, but only
+            // when both ID and SKU are blank and the column is mapped in the wizard.
+            if ($global_id !== '') {
+                if (isset($global_ids['global:' . $global_id])) { $this->issue('error', 'duplicate_global_id', $number, 'Global Unique ID repeats record ' . $global_ids['global:' . $global_id] . ' (exact match).'); }
+                else { $global_ids['global:' . $global_id] = $number; }
+            }
+            if ($sku === '' && $id === '' && $global_id === '') { $this->issue('warning', 'missing_identifier', $number, 'No SKU, ID, or Global Unique ID supplied; repeat imports may lack a stable identifier.'); }
             if (isset($map['name']) && $row['name'] === '') { $this->issue('warning', 'blank_name', $number, 'Name is blank; this may be intentional for an update, but needs review for a new product.'); }
             $base = '';
             if ($row['type'] !== '') {
