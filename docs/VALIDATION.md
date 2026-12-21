@@ -4,6 +4,14 @@ Version 0.1.0 was released after syntax and packaging checks only. Later validat
 
 The current CI workflow runs PHP syntax, synthetic analyzer behavior and allowlisted package assembly on PHP 7.4, 8.1, 8.3 and 8.5. The release workflow repeats the analyzer checks before tagging and attaching archives.
 
+## Version 0.1.3 — 2026-12-21
+
+The analyzer now recognizes the exported `GTIN, UPC, EAN, or ISBN` header and treats a nonblank value as an identifier when ID and SKU are blank. It reports exact duplicates without echoing the value. The local PHP 8.4.26 suite passed 28 synthetic assertions, including a quoted comma-bearing header, a blank value, a duplicate and report privacy. The package builder also rejects a WordPress.org stable tag that differs from the plugin version.
+
+The 12-file installable ZIP activated on a disposable WordPress 7.2 / PHP 8.4.26 installation with SQLite Database Integration 3.2.1. A WP-CLI check of a synthetic Global Unique ID CSV returned version 0.1.3 with zero findings. Official Plugin Check 2.2.0 completed in both `new` and `update` modes, with runtime and low-severity checks included, without findings. This is a point check, not a WordPress compatibility matrix.
+
+The same disposable WordPress 7.2 installation also ran WooCommerce 11.2.2's real CSV importer under WP-CLI. Six synthetic `Published` rows imported with expected statuses, and a mapped Global Unique ID update with blank ID/SKU changed the existing synthetic product. The `importer-parity` CI job repeats these cases on WordPress 7.1.4 / PHP 8.4 / MySQL 8. The importer mode and mapping are explicit. The preflight does not know the import wizard's actual mapping, selected mode, installed WooCommerce version, store identities or normalizations. These tests do not cover the browser import wizard or WooCommerce 11.4's default header mapping.
+
 ## Post-release importer check — 2026-11-09
 
 In a disposable WordPress 7.1.4 / PHP 8.4.26 installation with SQLite Database Integration 3.1.3 and WooCommerce 11.2.2, the unchanged 0.1.2 plugin ZIP checked a synthetic six-product CSV containing `Published` values `1`, `0`, `-1`, `2`, `TRUE` and `false`. It returned zero findings. The built-in WooCommerce CSV importer, invoked directly under WP-CLI with the standard column mapping, parsed and imported all six products. Their stored statuses were respectively `publish`, `private`, `draft`, `pending`, `publish` and `draft`.

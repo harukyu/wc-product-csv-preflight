@@ -10,8 +10,12 @@ meta = json.loads((root / "project.json").read_text())
 version = meta["version"]
 main = (root / (meta["slug"] + ".php")).read_text()
 module = (root / meta["module"]).read_text()
+readme = (root / "readme.txt").read_text()
 if re.search(r"Version:\s*([^\s]+)", main).group(1) != version or re.search(r"const VERSION = '([^']+)'", module).group(1) != version:
     raise ValueError("Version declarations must match project.json.")
+stable_tag = re.search(r"^Stable tag:\s*([^\s]+)", readme, re.MULTILINE)
+if stable_tag is None or stable_tag.group(1) != version:
+    raise ValueError("WordPress.org stable tag must match project.json.")
 output = root / "dist"
 output.mkdir(exist_ok=True)
 for kind in ["plugin", "source"]:

@@ -1,6 +1,6 @@
 # Product CSV Preflight – deutsche Kurzanleitung
 
-**Vorabversion 0.1.2:** Synthetische Analysatests und offizieller Plugin Check abgeschlossen. Aktivierung, Admin-Upload und einfache WP-CLI-Prüfungen wurden zuvor mit 0.1.1 durchgeführt. Die umfassende WooCommerce-Integration bleibt ungeprüft.
+**Vorabversion 0.1.3:** Synthetische Analysatests, ausgewählte Prüfungen gegen den echten WooCommerce-Importer und offizieller Plugin Check abgeschlossen. Die umfassende WooCommerce-Integration bleibt ungeprüft.
 
 ## Zweck
 
@@ -8,7 +8,7 @@ Produktdateien vor dem WooCommerce-Import auf typische Fehler untersuchen: doppe
 
 ## Installation und Bedienung
 
-1. `nakaryu-product-csv-preflight-0.1.2.zip` unter [Releases](https://github.com/harukyu/wc-product-csv-preflight/releases/tag/v0.1.2) laden oder mit `python3 tools/package.py` selbst bauen.
+1. `nakaryu-product-csv-preflight-0.1.3.zip` unter [Releases](https://github.com/harukyu/wc-product-csv-preflight/releases/tag/v0.1.3) laden oder mit `python3 tools/package.py` selbst bauen.
 2. Auf einer Entwicklungsinstallation als Plugin hochladen und aktivieren.
 3. **Werkzeuge → Product CSV Preflight** öffnen, CSV und Trennzeichen wählen und prüfen.
 
@@ -16,13 +16,13 @@ Benötigt die Berechtigung `manage_woocommerce`, die WooCommerce üblicherweise 
 
 ## Format
 
-UTF-8 mit englischen Spaltennamen des eingebauten WooCommerce-Importers, etwa `SKU`, `Name`, `Type`, `Parent`, `Regular price` und `Sale price`. Mindestens eine der Spalten SKU, ID oder Name muss vorkommen. Eigene Spaltenzuordnungen und deutsche Spaltennamen werden nicht automatisch erkannt. Komma, Semikolon oder Tab sind auswählbar. Preise brauchen einen Dezimalpunkt ohne Währungssymbol.
+UTF-8 mit englischen Spaltennamen des eingebauten WooCommerce-Importers, etwa `SKU`, `Name`, `Type`, `Parent`, `Regular price`, `Sale price` und `GTIN, UPC, EAN, or ISBN`. Mindestens eine der Spalten SKU, ID, Name oder `GTIN, UPC, EAN, or ISBN` muss vorkommen. Eigene Spaltenzuordnungen und deutsche Spaltennamen werden nicht automatisch erkannt. Komma, Semikolon oder Tab sind auswählbar. Preise brauchen einen Dezimalpunkt ohne Währungssymbol.
 
 Varianten verweisen mit einer Artikelnummer oder `id:123` auf ihr Elternprodukt. Ein Verweis außerhalb der Datei wird nur als Warnung gemeldet: Das Produkt könnte bereits im Shop bestehen. Der Shop wird nicht abgefragt.
 
 Die Spalte `Published` akzeptiert `1` (veröffentlicht), `0` (privat), `-1` (Entwurf), `2` (Prüfung ausstehend) sowie `true`/`false` (veröffentlicht/Entwurf, ohne Beachtung der Großschreibung).
 
-WooCommerce 11.2+ kann bei leerer ID und SKU eine zugeordnete globale Produktkennung verwenden. Dieses Werkzeug prüft die entsprechende Spalte noch nicht; die Warnung zu fehlenden Kennungen kann deshalb bei solchen Importen beabsichtigt sein.
+WooCommerce 11.2+ kann bei leerer ID und SKU eine zugeordnete globale Produktkennung verwenden, wenn **bestehende Produkte aktualisieren** gewählt wurde. Ab 11.4 wird die exportierte Spaltenüberschrift standardmäßig zugeordnet; davor muss die Zuordnung im Importdialog geprüft werden. Der Preflight erkennt diese Überschrift und meldet exakt doppelte nichtleere Kennungen, prüft aber weder deren Format noch den Importmodus oder vorhandene Shopprodukte. Bei komma-getrennten Dateien muss die Überschrift wegen ihrer Kommas in Anführungszeichen stehen; führende Nullen erhalten.
 
 ## Ergebnis
 
